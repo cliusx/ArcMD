@@ -16,11 +16,12 @@ import (
 // switchApp is a test app with three spaces: Personal, Work and Travel.
 func switchApp(t *testing.T) (*App, *ui.Tester) {
 	a, tt := newTestApp(t)
-	for _, sp := range []*space.Space{
+	for i, sp := range []*space.Space{
 		a.state.Add("Work", t.TempDir()),
 		a.state.Add("Travel", t.TempDir()),
 	} {
 		if sp != nil && sp.Theme != nil {
+			sp.SetTheme(space.NewTheme(i + 1))
 			sp.Theme.Noise = 0
 		}
 	}

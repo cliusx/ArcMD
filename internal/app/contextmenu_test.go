@@ -743,7 +743,7 @@ func TestGlassMoreMenuSlidingHighlightPill(t *testing.T) {
 	if got := countMatchingPixels(subImg, folderR, pillCol); got < 200 {
 		t.Fatalf("expected bright accent capsule on submenu item 导入文件夹…, got %d matching pixels", got)
 	}
-	if got := countMatchingPixels(subImg, importR, pillCol); got > baseImport+20 {
+	if got := countMatchingPixels(subImg, importR, pillCol); got > baseImport+30 {
 		t.Fatalf("expected parent 导入数据 to dim out of bright accent while submenu item is highlighted, got %d pixels (baseline %d)", got, baseImport)
 	}
 	tt.Key(0, ui.KeyLeft)

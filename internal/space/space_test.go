@@ -14,7 +14,9 @@ func TestStateLifecycle(t *testing.T) {
 	}
 	a := st.Add("Work", "/w")
 	b := st.Add("  ", "/b")
-	if b.Name != "Space" || a.Color == b.Color || a.Icon == b.Icon {
+	want := DefaultTheme()
+	if b.Name != "Space" || a.Icon == b.Icon || a.Color != want.Colors[0] || b.Color != want.Colors[0] ||
+		a.Theme == nil || b.Theme == nil || !slices.Equal(a.Theme.Colors, want.Colors) || !slices.Equal(b.Theme.Colors, want.Colors) {
 		t.Errorf("defaults not applied: %+v %+v", a, b)
 	}
 	if st.ActiveSpace() != a {
