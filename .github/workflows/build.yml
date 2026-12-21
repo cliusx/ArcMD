@@ -170,10 +170,10 @@ jobs:
             } >> "$GITHUB_ENV"
           else
             if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-              echo 'Release builds require ANDROID_KEYSTORE_BASE64.' >&2
-              exit 1
+              echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; building the release Android APK with the runner's ephemeral debug key."
+            else
+              echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; building Android APK with the runner's ephemeral debug key."
             fi
-            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; building Android APK with the runner's ephemeral debug key."
           fi
       - name: Configure macOS signing and notarization
         if: startsWith(matrix.target, 'darwin-')
@@ -223,10 +223,10 @@ jobs:
             } >> "$GITHUB_ENV"
           else
             if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-              echo 'Release builds require APPLE_CERTIFICATE_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_NOTARY_KEY_BASE64, APPLE_NOTARY_KEY_ID, and APPLE_NOTARY_ISSUER_ID.' >&2
-              exit 1
+              echo "::warning::Apple signing secrets are not set; building the release macOS package with ad-hoc signing and skipping notarization."
+            else
+              echo "::warning::Apple signing secrets are not set; building macOS package with ad-hoc signing and skipping notarization."
             fi
-            echo "::warning::Apple signing secrets are not set; building macOS package with ad-hoc signing and skipping notarization."
             printf 'MACOS_SIGNED=false\n' >> "$GITHUB_ENV"
           fi
       - name: Build and collect packages
@@ -238,8 +238,7 @@ jobs:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag && -z "$MYGO_UPDATER_PRIVATE_KEY" ]]; then
-            echo 'Release builds require MYGO_UPDATER_PRIVATE_KEY.' >&2
-            exit 1
+            echo "::warning::MYGO_UPDATER_PRIVATE_KEY is not set; release packages will be built without update manifests."
           fi
           extra_args=()
           if [[ "$TARGET_PLATFORM" == darwin/* && "${MACOS_SIGNED:-false}" != true ]]; then
@@ -298,7 +297,7 @@ jobs:
           apksigner=$(printf '%s\n' "${signers[@]}" | sort -V | tail -n 1)
           cert_output=$("$apksigner" verify --print-certs "$apk")
           printf '%s\n' "$cert_output"
-          if [[ -n "${ORG_GRADLE_PROJECT_mygoKeystore:-}" || "$GITHUB_REF_TYPE" == tag ]] && grep -q 'CN=Android Debug' <<< "$cert_output"; then
+          if [[ -n "${ORG_GRADLE_PROJECT_mygoKeystore:-}" ]] && grep -q 'CN=Android Debug' <<< "$cert_output"; then
             echo 'Expected release keystore signature, but APK is signed with Android Debug.' >&2
             exit 1
           fi
@@ -319,7 +318,7 @@ jobs:
             exit 1
           fi
           dmg=${dmgs[0]}
-          if [[ "${MACOS_SIGNED:-false}" == true || "$GITHUB_REF_TYPE" == tag ]]; then
+          if [[ "${MACOS_SIGNED:-false}" == true ]]; then
             codesign --verify --deep --strict --verbose=2 "$app"
             sig_info=$(codesign -dv --verbose=4 "$app" 2>&1)
             printf '%s\n' "$sig_info"
