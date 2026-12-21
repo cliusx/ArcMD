@@ -300,8 +300,10 @@ type App struct {
 	pickFiles func(done func(paths []string))
 	// pasteNow, when set, supplies the timestamp for pasted screenshot names.
 	pasteNow func() time.Time
-	// saveImageDialog and openExternal substitute for native dialogs/shells in tests.
+	// saveImageDialog, saveDOCXDialog and openExternal substitute for native
+	// dialogs/shells in tests.
 	saveImageDialog func(defaultName string, done func(string))
+	saveDOCXDialog  func(defaultPath string, done func(string))
 	openExternal    func(target string)
 	// openPath substitutes for opening a local file in its default application.
 	openPath func(target string)
@@ -601,11 +603,6 @@ func (a *App) firstRun() error {
 		return err
 	}
 	sp := a.state.Add("Personal", root)
-	if sp.Theme != nil {
-		sp.Theme.TimeGradient = true
-		sp.Theme.Intensity = 1
-		sp.Theme.Noise = 1
-	}
 	if docs, _ := vault.List(root); len(docs) == 0 {
 		if err := vault.Write(root, "Welcome.md", welcome); err != nil {
 			return err

@@ -23,7 +23,7 @@ func (st *State) EnsureExternal(name, root string) *Space {
 		return s
 	}
 	s := &Space{ID: ExternalID, Name: name, Root: root, Symbol: "file", ExternalFiles: map[string]string{}}
-	s.SetTheme(NewTheme(0))
+	s.SetTheme(DefaultTheme())
 	st.Spaces = append(st.Spaces, s)
 	return s
 }

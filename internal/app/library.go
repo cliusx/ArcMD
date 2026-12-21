@@ -55,19 +55,19 @@ var libraryPages = []struct {
 }
 
 const (
-	libraryRail     = 113
+	libraryRail     = 88
 	libraryList     = 304
-	libraryButtonW  = 97
-	libraryButtonH  = 80
+	libraryButtonW  = 76
+	libraryButtonH  = 68
 	libraryRowH     = 56
 	libraryHeaderH  = 40
 	libraryCardW    = 240
 	libraryCardGap  = 24
 	libraryCardLead = 27
 	libraryInset    = 48 // the cards from the window's top and bottom
-	libraryPlus     = 29
-	libraryPlusGap  = 34
-	libraryTrail    = 37.5
+	libraryPlus     = 28
+	libraryPlusGap  = 26
+	libraryTrail    = 16
 	libraryPageRoom = 56 // what the Spaces page leaves the document
 	librarySlide    = 14 // how far the library slides in from the left
 	librarySlideIn  = 120 * time.Millisecond
@@ -424,13 +424,13 @@ func (a *App) libraryButton(page libraryPage, title string, icon *ui.SVG, railIn
 		return style.Transparent
 	}))
 	b.Children(func() {
-		ui.Box().Style(style.Height(21))
+		ui.Box().Style(style.Height(14))
 		if chosen {
-			ui.Icon(icon).Style(style.FontSize(19), style.TextColor(style.Palette.Accent))
+			ui.Icon(icon).Style(style.FontSize(18), style.TextColor(style.Palette.Accent))
 		} else {
-			ui.Icon(icon).Style(style.FontSize(19), style.TextColor(func() style.Color { return railInk().Alpha(0.6) }))
+			ui.Icon(icon).Style(style.FontSize(18), style.TextColor(func() style.Color { return railInk().Alpha(0.6) }))
 		}
-		ui.Box().Style(style.Height(9))
+		ui.Box().Style(style.Height(6))
 		alpha := float32(0.6)
 		if chosen {
 			alpha = 0.82

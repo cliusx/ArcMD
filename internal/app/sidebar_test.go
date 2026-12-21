@@ -511,15 +511,17 @@ func TestSidebarClickedRowSelectionBackgroundAndNoFocusRing(t *testing.T) {
 			frY := ideasInfo.Bounds.Y + insetY
 			frW := ideasInfo.Bounds.W - inset
 			frH := ideasInfo.Bounds.H - 2*insetY
+			// Limits allow the selected row's soft shadow on the bright neutral
+			// default chrome; a focus ring changes these pixels far more.
 			samplePts := []struct {
 				name  string
 				x, y  int
 				limit int
 			}{
-				{"top", int(frX + frW/2), int(frY - 1), 12},
+				{"top", int(frX + frW/2), int(frY - 1), 18},
 				{"bottom", int(frX + frW/2), int(frY + frH + 1), 30},
-				{"left", int(frX - 1), int(frY + frH/2), 12},
-				{"right", int(frX + frW + 1), int(frY + frH/2), 12},
+				{"left", int(frX - 1), int(frY + frH/2), 18},
+				{"right", int(frX + frW + 1), int(frY + frH/2), 18},
 			}
 			imgBefore := tt.Image()
 			beforeCols := make([]colorRGBA, len(samplePts))

@@ -60,7 +60,7 @@ func (a *App) newSpaceForm() {
 	defer a.modelChanged()
 	a.finishSpaceEdit()
 	n := len(a.state.Spaces)
-	th := space.NewTheme(n)
+	th := space.DefaultTheme()
 	a.spaceForm = spaceForm{
 		open:              true,
 		icon:              space.Icons[n%len(space.Icons)],

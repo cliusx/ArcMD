@@ -2610,7 +2610,7 @@ func (a *App) activeLookForBadges(dark bool) spaceLook {
 			return lookOf(space.ThemeOf(sp), dark)
 		}
 	}
-	return lookOf(space.NewTheme(0), dark)
+	return lookOf(space.DefaultTheme(), dark)
 }
 
 func (a *App) tagBadges(dark bool) [editor.TagPaletteSize]editor.TagBadge {

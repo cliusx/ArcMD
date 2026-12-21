@@ -24,6 +24,7 @@ import (
 	model "github.com/Ciao1019/ArcMD/internal/document"
 	"github.com/Ciao1019/ArcMD/internal/docx"
 	"github.com/Ciao1019/ArcMD/internal/editor"
+	"github.com/Ciao1019/ArcMD/internal/fsutil"
 	"github.com/Ciao1019/ArcMD/internal/i18n"
 	"github.com/Ciao1019/ArcMD/internal/imagecodec"
 	"github.com/Ciao1019/ArcMD/internal/space"
@@ -31,6 +32,7 @@ import (
 	"github.com/Ciao1019/ArcMD/internal/vault"
 	"github.com/Ciao1019/ArcMD/internal/whiteboard"
 	"github.com/Ciao1019/ArcMD/internal/wiki"
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	_ "golang.org/x/image/bmp"
@@ -89,6 +91,7 @@ type docxExport struct {
 	cancelled atomic.Bool
 
 	source                                      *document
+	dest                                        string
 	root                                        string
 	dir                                         string
 	title                                       string
@@ -198,13 +201,63 @@ func (a *App) exportDOCX() {
 	if now.IsZero() {
 		now = time.Now()
 	}
+	title := d.title()
+	exportDir := root
+	if dir != "" {
+		exportDir = filepath.Join(root, filepath.FromSlash(dir))
+	}
+	defaultPath := filepath.Join(exportDir, sanitizeName(docName(title))+".docx")
+	start := func(dest string) {
+		dest = strings.TrimSpace(dest)
+		if dest == "" {
+			return
+		}
+		if !strings.EqualFold(filepath.Ext(dest), ".docx") {
+			dest += ".docx"
+		}
+		a.startDOCXExport(doc, root, dir, source, title, now, dest)
+	}
+	if a.saveDOCXDialog != nil {
+		a.saveDOCXDialog(defaultPath, start)
+		return
+	}
+	if a.win == nil {
+		// Headless exports (tests, CLI) keep the numbered file beside the document.
+		a.startDOCXExport(doc, root, dir, source, title, now, "")
+		return
+	}
+	win := a.win
+	opts := mygo.SaveDialogOptions{
+		Parent:            win,
+		Title:             i18n.T("导出 Word 文档"),
+		DefaultPath:       defaultPath,
+		Filters:           []mygo.FileFilter{{Name: i18n.T("Word 文档"), Extensions: []string{"docx"}}},
+		CreateDirectories: true,
+	}
+	go func() {
+		dst, derr := mygo.Dialog.Save(opts)
+		win.Update(func() {
+			if derr != nil {
+				a.notify("导出失败。%v", derr)
+				return
+			}
+			start(dst)
+		})
+	}()
+}
+
+func (a *App) startDOCXExport(doc *model.Document, root, dir string, source *document, title string, now time.Time, dest string) {
+	if a.docxExport != nil {
+		return
+	}
 	a.docxExport = &docxExport{
 		open: true,
+		dest: dest,
 
 		source:            source,
 		root:              root,
 		dir:               dir,
-		title:             d.title(),
+		title:             title,
 		now:               now,
 		doc:               doc,
 		theme:             documentTheme(false),
@@ -319,6 +372,12 @@ func (a *App) advanceDOCX(c *ui.Context, job *docxExport) {
 		if job.cancelled.Load() {
 			return "", "", docx.ErrCancelled
 		}
+		if job.dest != "" {
+			if err := fsutil.WriteFileAtomic(job.dest, data, 0o644); err != nil {
+				return "", "", err
+			}
+			return shortPath(job.dest), job.dest, nil
+		}
 		rel, err := createNumbered(rootDir, subDir, docTitle, ".docx", data)
 		if err != nil {
 			return "", "", err
@@ -341,7 +400,7 @@ func (a *App) advanceDOCX(c *ui.Context, job *docxExport) {
 			a.docxExport = nil
 		}
 		if job.cancelled.Load() || errors.Is(err, docx.ErrCancelled) {
-			if full != "" {
+			if full != "" && job.dest == "" {
 				_ = os.Remove(full)
 			}
 			return

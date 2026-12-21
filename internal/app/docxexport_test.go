@@ -476,3 +476,44 @@ func TestDOCXExportCancellation(t *testing.T) {
 		t.Fatalf("cancelled DOCX export published CancelWord.docx (err=%v)", err)
 	}
 }
+
+func TestDOCXExportUsesChosenDestination(t *testing.T) {
+	a, tt := newTestApp(t)
+	tt.Resize(1240, 800)
+
+	md := "# Picked\n\n导出到所选位置。\n"
+	if err := writeNative(root(a), "Picked.arcmd", md); err != nil {
+		t.Fatal(err)
+	}
+	a.refreshTree()
+	a.open("Picked.arcmd")
+	settle(tt)
+
+	destDir := t.TempDir()
+	dest := filepath.Join(destDir, "自定义名称") // the .docx extension is added when missing
+	var gotDefault string
+	a.saveDOCXDialog = func(defaultPath string, done func(string)) {
+		gotDefault = defaultPath
+		done(dest)
+	}
+	a.exportDOCX()
+	if want := filepath.Join(root(a), "Picked.docx"); gotDefault != want {
+		t.Fatalf("save dialog default = %q; want %q", gotDefault, want)
+	}
+	finishTestDOCX(t, a, tt)
+
+	full := dest + ".docx"
+	if _, err := os.Stat(full); err != nil {
+		t.Fatalf("chosen destination missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root(a), "Picked.docx")); !os.IsNotExist(err) {
+		t.Fatalf("export also wrote beside the document (err=%v)", err)
+	}
+
+	// Cancelling the save dialog starts no export and writes nothing.
+	a.saveDOCXDialog = func(string, func(string)) {}
+	a.exportDOCX()
+	if a.docxExport != nil {
+		t.Fatal("cancelled save dialog still started an export")
+	}
+}

@@ -109,9 +109,16 @@ func PageOf(colors []string) int {
 // last: Arc picks one at random, but a fixed turn keeps neighbors apart.
 var newOrder = []int{7, 1, 5, 6, 3, 2, 4, 8, 0}
 
-// NewTheme is a new space's theme: one of Arc's bright Brand colors,
-// on Auto, at full intensity and grain (1.0). The n-th space takes the
-// n-th color of newOrder.
+// DefaultTheme is the default space theme: a plain white space on Auto,
+// with no grain, so new installs and newly made spaces start with the
+// neutral white chrome instead of a tinted one.
+func DefaultTheme() Theme {
+	return Theme{Colors: []string{"#FFFFFF"}, Intensity: 1, Noise: 0, Appearance: AppearanceAuto}
+}
+
+// NewTheme is the n-th bright Brand theme, one of Arc's Brand colors on
+// Auto, at full intensity and grain (1.0). The n-th theme takes the n-th
+// color of newOrder.
 func NewTheme(n int) Theme {
 	return Theme{Colors: []string{Brand[newOrder[n%len(newOrder)]]}, Intensity: 1, Noise: 1, Appearance: AppearanceAuto}
 }

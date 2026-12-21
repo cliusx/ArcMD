@@ -813,8 +813,6 @@ type sidebarRowItem struct {
 	missing     bool
 	carried     bool
 	settling    bool
-	holdsOpen   bool
-	pulsing     bool
 	density     string
 	slotSelf    bool
 	slotFromLst bool
@@ -934,7 +932,6 @@ func (a *App) buildSidebarSnapshot(sp *space.Space, live bool, rowEls map[string
 
 	makeNodeItem := func(n *vault.Node, depth int, parent string, index int) sidebarRowItem {
 		snap.nodesByPath[n.Path] = n
-		chosen := !a.updates.whatsNewOpen && !n.Dir && a.doc != nil && a.doc.space == sp && a.doc.rel == n.Path
 		renaming := live && a.renameSpace == sp.ID && a.renaming == n.Path
 		pinned := !n.Dir && inPins(sp, n.Path)
 		missing := !n.Dir && sp.IsExternal() && n.Missing
@@ -961,8 +958,6 @@ func (a *App) buildSidebarSnapshot(sp *space.Space, live bool, rowEls map[string
 			missing:     missing,
 			carried:     carried,
 			settling:    settling,
-			holdsOpen:   a.holdsOpen(sp, n.Path),
-			pulsing:     chosen && !a.newDocPulse.IsZero(),
 			density:     density,
 			externalTip: externalTip,
 		}
@@ -2261,12 +2256,22 @@ func (a *App) nodeRowWith(sp *space.Space, n *vault.Node, depth int, parent stri
 	if live && !settling {
 		pulse = a.applyImportPulse(row, place{sp.ID, n.Path})
 	}
+	var selAnim *ui.Animated
+	if live && rowEls != nil {
+		selAnim = ui.AnimateTo(func() float32 {
+			a.watchModel()
+			return b2f(!a.updates.whatsNewOpen && a.rowHighlighted(sp, n.Path, !n.Dir && a.doc != nil && a.doc.space == sp && a.doc.rel == n.Path))
+		}, ui.Animation{Duration: 140 * time.Millisecond, Ease: ui.EaseOut})
+	}
 	if rowEls != nil {
 		ui.Effect(func() {
 			a.columnTheme(c, sp)
 			isHighlighted()
 			isInto()
 			hovered()
+			if selAnim != nil {
+				selAnim.Get()
+			}
 			row.Repaint()
 		})
 	}
@@ -2293,16 +2298,22 @@ func (a *App) nodeRowWith(sp *space.Space, n *vault.Node, depth int, parent stri
 		}
 		fr := ui.Rect{X: r.X + inset, Y: r.Y + insetY, W: r.W - inset, H: max(0, r.H-2*insetY)}
 		hl := !settling && a.rowHighlighted(sp, n.Path, !a.updates.whatsNewOpen && !n.Dir && a.doc != nil && a.doc.space == sp && a.doc.rel == n.Path)
-		var fill style.Color
-		lifted := false
+		selA := float32(0)
 		if hl {
-			fill, lifted = glass(dt), !dt.Dark
+			selA = 1
 		}
+		if selAnim != nil && !settling {
+			selA = selAnim.Peek()
+		}
+		var fill style.Color
 		if !hl && hovered() {
 			fill = hoverFill(dt)
 		}
-		if lifted {
-			p.Shadow(fr, rad, 0, 1, 3, 0, black.Alpha(0.06))
+		if selA > 0 {
+			fill = mixColor(fill, glass(dt), selA)
+			if !dt.Dark {
+				p.Shadow(fr, rad, 0, 1, 3, 0, black.Alpha(0.06*selA))
+			}
 		}
 		if fill.A > 0 {
 			p.Fill(fr, fill, rad)

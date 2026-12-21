@@ -2672,6 +2672,8 @@ var en = map[string]string{
 	"已复制长图片":               "Copied long image",
 	"已复制白板图片":              "Copied whiteboard image",
 	"已导出 %s 等 %d 张图片":      "Exported %s (%d images)",
+	"导出 Word 文档":           "Export Word Document",
+	"Word 文档":              "Word Document",
 	"正在导出 Word 文档":         "Exporting Word Document",
 	"正在准备文档内容…":            "Preparing document…",
 	"正在渲染图表与媒体 (%d / %d)…": "Rendering diagrams & media (%d / %d)…",

@@ -22,8 +22,11 @@ func TestNewSpaceColorEditor(t *testing.T) {
 	if !a.spaceForm.open || len(a.spaceForm.theme.Colors) != 1 {
 		t.Fatalf("form = %+v", a.spaceForm)
 	}
-	for range 3 {
-		if err := tt.Click("下一页预设颜色"); err != nil {
+	for range len(space.PresetPages) {
+		if _, ok := tt.Find("将空间颜色设为 Drab 2"); ok {
+			break
+		}
+		if err := tt.Click("上一页预设颜色"); err != nil {
 			t.Fatal(err)
 		}
 		tt.Frame()

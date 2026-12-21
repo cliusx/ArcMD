@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -1010,9 +1011,18 @@ func TestDefaultSpaceUsesSunCycleUntilCustomized(t *testing.T) {
 	tt.Frame()
 
 	sp := a.state.ActiveSpace()
-	if sp == nil || sp.Theme == nil || !sp.Theme.IsTimeGradient() || sp.Theme.Intensity != 1 || sp.Theme.Noise != 1 {
-		t.Fatalf("expected default Personal space to start with TimeGradient and max intensity/noise, got %+v", sp)
+	want := space.DefaultTheme()
+	if sp == nil || sp.Theme == nil || !slices.Equal(sp.Theme.Colors, want.Colors) || sp.Theme.Intensity != want.Intensity || sp.Theme.Noise != want.Noise || sp.Theme.Appearance != want.Appearance || sp.Theme.IsTimeGradient() {
+		t.Fatalf("expected default Personal space to use the neutral default theme, got %+v", sp)
 	}
+	a.newSpaceForm()
+	if th := a.spaceForm.theme; !slices.Equal(th.Colors, want.Colors) || th.Intensity != want.Intensity || th.Noise != want.Noise || th.Appearance != want.Appearance || th.IsTimeGradient() {
+		t.Fatalf("expected new space to use the neutral default theme, got %+v", th)
+	}
+	a.cancelSpaceForm()
+	// Enable Sun Cycle explicitly to test the clock-driven theme updates.
+	sp.SetTheme(space.Theme{Colors: []string{space.Brand[7]}, Intensity: 1, Noise: 1, Appearance: space.AppearanceAuto, TimeGradient: true})
+	tt.Frame()
 	if len(a.look.stops) != 4 || a.look.stops[0] != style.Hex("#1B1F4B") || a.look.stops[3] != style.Hex("#F6B98A") {
 		t.Fatalf("expected 05:12 Dawn 4-stop gradient, got %+v", a.look.stops)
 	}

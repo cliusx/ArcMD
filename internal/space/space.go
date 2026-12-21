@@ -680,7 +680,7 @@ func (st *State) SetActive(id string) error {
 }
 
 // Add appends a space for the folder root, with the next icon and the
-// next theme of NewTheme, and returns it.
+// default theme, and returns it.
 func (st *State) Add(name, root string) *Space {
 	n := len(st.Spaces)
 	s := &Space{
@@ -689,7 +689,7 @@ func (st *State) Add(name, root string) *Space {
 		Icon: Icons[n%len(Icons)],
 		Root: root,
 	}
-	s.SetTheme(NewTheme(n))
+	s.SetTheme(DefaultTheme())
 	if s.Name == "" {
 		s.Name = "Space"
 	}
